@@ -85,11 +85,11 @@ public:
               } else if (targetChunk->second.chunkIsLoaded() ) {
                 // temporarily disabled because this nukes performance for some reason
                 if (!chunkInPipeline(&targetChunk->second)) {
-                  if( updateNeighbors(targetChunk->second) ) {
+            /*      if(false && updateNeighbors(targetChunk->second) ) {
                     meshGenerationQueueMutex.lock();
                     meshGenerationQueue.push_back(&targetChunk->second);
                     meshGenerationQueueMutex.unlock();
-                  }
+                  }*/
                 }
               } else if (!targetChunk->second.chunkIsLoaded() ) {
                 if (!chunkInPipeline(&targetChunk->second)) {
