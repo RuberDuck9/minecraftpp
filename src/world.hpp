@@ -3,6 +3,7 @@
 
 #include <GLFW/glfw3.h>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <functional>
@@ -10,6 +11,7 @@
 #include <unordered_map>
 #include <deque>
 #include <algorithm>
+#include <thread>
 
 #include "chunk.h"
 #include "camera.h"
@@ -173,7 +175,7 @@ public:
           distance = std::sqrt(distance);
 
           // shrink the distance a little so there's a small buffer between loading and unloading (so border chunks don't flicker in and out)
-          distance -= 20;
+          distance -= 17;
 
           // check if the chunk is outside of render distance, if so unload it
           if (distance > radius) {
@@ -188,6 +190,9 @@ public:
         }
       }
       loadedChunksMutex.unlock();
+
+      // wait for a little bit to pause constantly spamming the loadedChunks mutex (so chunks can generate)
+      std::this_thread::sleep_for(std::chrono::milliseconds(1500));
     }
 
     return;

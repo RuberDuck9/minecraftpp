@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <vector>
 
+#include <FastNoise/FastNoise.h>
+
 #include "shader.h"
 #include "block_types.h"
 
@@ -117,6 +119,10 @@ private:
   // vectors used to store the vertices and indices for the chunk mesh
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
+
+  FastNoise::SmartNode<FastNoise::Simplex> perlin;
+  FastNoise::SmartNode<FastNoise::FractalFBm> fbm;
+  std::vector<float> noiseData;
 
   // store a reference the shader in use (for uploading the model matrix to normalize coordinates during rendering)
   const Shader &customShader;

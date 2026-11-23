@@ -1,3 +1,4 @@
+
 #include "chunk.h"
 #include "shader.h"
 
@@ -36,6 +37,21 @@ Chunk::Chunk(const ChunkPos chunkPos, const Shader &customShader) : chunkPos(chu
   for (unsigned int i = NORTH; i <= BOTTOM; i++) {
     neighbors[static_cast<Direction>(i)] = nullptr;
   }
+
+  perlin = FastNoise::New<FastNoise::Simplex>();
+  fbm = FastNoise::New<FastNoise::FractalFBm>();
+  noiseData = std::vector<float>(chunkSize * chunkSize * chunkSize);
+
+  const float step = 0.01f;
+
+  fbm->SetSource(perlin);
+  fbm->GenUniformGrid3D(
+    noiseData.data(),
+    step * chunkPos.x, step * chunkPos.y, step * chunkPos.z,
+    chunkSize, chunkSize, chunkSize,
+    step, step, step,
+    1337
+  );
 }
 
 // assign a block ID to each position within the chunk
@@ -48,12 +64,13 @@ void Chunk::generateChunkState(void) {
   for (uint8_t x = 0; x < chunkSize; x++) {
     for (uint8_t y = 0; y < chunkSize; y++) {
        for (uint8_t z = 0; z < chunkSize; z++) {
+        float noise = noiseData.at( (x) + (y * chunkSize) + (z * chunkSize * chunkSize) );
 
-        if (y + chunkPos.y * chunkSize > 45) {
+        if (noise <= 0.0) {
           chunkState[x][y][z] = air;
-        } else if (y + chunkPos.y * chunkSize > 44) {
+        } else if (noise < 0.1) {
           chunkState[x][y][z] = grass;
-        } else if (y + chunkPos.y * chunkSize > 40) {
+        } else if (noise < 0.25) {
           chunkState[x][y][z] = dirt;
         } else {
           chunkState[x][y][z] = stone;

@@ -11,7 +11,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(OpenGL REQUIRED)
+find_package(glm REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
+
+add_subdirectory(include/FastNoise2)
 
 add_executable(minecraftpp
 	src/main.cpp
@@ -32,8 +35,9 @@ target_compile_options(minecraftpp PRIVATE
 
 target_link_libraries(minecraftpp PRIVATE
 	OpenGL::OpenGL
+	glm::glm
 	glfw
-	glm
+	FastNoise
 )
 
 target_include_directories(minecraftpp PRIVATE
