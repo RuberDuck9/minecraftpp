@@ -1,4 +1,4 @@
-x :{
+{
 
   description = "Minecraft++";
 

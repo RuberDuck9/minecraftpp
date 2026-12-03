@@ -8,40 +8,47 @@ project(
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(OpenGL REQUIRED)
 find_package(glm REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 
-add_subdirectory(include/FastNoise2)
-
-add_executable(minecraftpp
-	src/main.cpp
-	src/shader.cpp
-	src/camera.cpp
-	src/chunk.cpp
-	src/world.hpp
-
-	include/glad/src/glad.c
+add_library(glad STATIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/glad/src/glad.c
+)
+target_include_directories(glad SYSTEM PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/glad/include
 )
 
-target_compile_options(minecraftpp PRIVATE
-	-Wall
-	-Wextra
-	-O3
-	-g
+add_library(FastNoiseLite INTERFACE)
+target_include_directories(FastNoiseLite SYSTEM INTERFACE 
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/FastNoiseLite
+)
+
+add_executable(minecraftpp
+  src/main.cpp
+  src/shader.cpp
+  src/camera.cpp
+  src/chunk.cpp
+  src/world.hpp
 )
 
 target_link_libraries(minecraftpp PRIVATE
-	OpenGL::OpenGL
-	glm::glm
-	glfw
-	FastNoise
+  OpenGL::GL
+  glm::glm
+  glfw
+  glad
+  FastNoiseLite
 )
 
-target_include_directories(minecraftpp PRIVATE
-	${CMAKE_CURRENT_SOURCE_DIR}/include/glad/include
+target_compile_options(minecraftpp PRIVATE
+  -Wall
+  -Wextra
+  -Werror
+  -O3
+  -g
 )
 
 install(TARGETS minecraftpp DESTINATION .)

@@ -1,6 +1,7 @@
 
 #include "chunk.h"
 #include "shader.h"
+#include <FastNoiseLite.h>
 
 // *************** PUBLIC STUFF ******************
 
@@ -22,36 +23,34 @@ Chunk::Chunk(const ChunkPos chunkPos, const Shader &customShader) : chunkPos(chu
   VBO = 0;
   EBO = 0;
 
-  // give the chunk terrain default values
-  for (uint8_t x = 0; x < chunkSize; x++) {
-    for (uint8_t y = 0; y < chunkSize; y++) {
-       for (uint8_t z = 0; z < chunkSize; z++) {
-
-        chunkState[x][y][z] = air;
-
-      }
-    }
-  }
-
   // assign nullptr's to all of the neighbors by default
   for (unsigned int i = NORTH; i <= BOTTOM; i++) {
     neighbors[static_cast<Direction>(i)] = nullptr;
   }
 
-  perlin = FastNoise::New<FastNoise::Simplex>();
-  fbm = FastNoise::New<FastNoise::FractalFBm>();
-  noiseData = std::vector<float>(chunkSize * chunkSize * chunkSize);
+  // configure perlin noise generator
+  noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
+  noise.SetSeed(1337);
+  noise.SetFrequency(0.10);
 
-  const float step = 0.01f;
+  noise.SetFractalType(FastNoiseLite::FractalType_FBm);
+  noise.SetFractalOctaves(4);
+  noise.SetFractalLacunarity(2);
+  noise.SetFractalGain(0.500);
+  noise.SetFractalWeightedStrength(0.000);
 
-  fbm->SetSource(perlin);
-  fbm->GenUniformGrid3D(
-    noiseData.data(),
-    step * chunkPos.x, step * chunkPos.y, step * chunkPos.z,
-    chunkSize, chunkSize, chunkSize,
-    step, step, step,
-    1337
-  );
+  noiseData.resize(chunkSize * chunkSize * chunkSize);
+
+  int index = 0;
+
+  for (uint8_t x = 0; x < chunkSize; x++) {
+    for (uint8_t y = 0; y < chunkSize; y++) {
+       for (uint8_t z = 0; z < chunkSize; z++) {
+          noiseData[index++] = noise.GetNoise((float)x, (float)y, float(z));
+      }
+    }
+  }
+
 }
 
 // assign a block ID to each position within the chunk
@@ -61,22 +60,30 @@ void Chunk::generateChunkState(void) {
   terrainGenerated = false;
   meshReady = false;
 
+  const int BASE_HEIGHT = 64;
+  const int HILL_HEIGHT = 64.0f;
+
   for (uint8_t x = 0; x < chunkSize; x++) {
     for (uint8_t y = 0; y < chunkSize; y++) {
        for (uint8_t z = 0; z < chunkSize; z++) {
-        float noise = noiseData.at( (x) + (y * chunkSize) + (z * chunkSize * chunkSize) );
 
-        if (noise <= 0.0) {
+        float heightGradiant = (BASE_HEIGHT - (y + chunkPos.y)) / (HILL_HEIGHT * 2.0);
+        float heightGradiantAbove = (BASE_HEIGHT - (y + 1 + chunkPos.y)) / (HILL_HEIGHT * 2.0);
+        float noiseValue = noiseData[x + y * chunkSize + z * chunkSize * chunkSize];
+
+        float density = noiseValue + heightGradiant;
+        float densityAbove = noiseValue + heightGradiantAbove;
+
+        if (density >= 0) {
           chunkState[x][y][z] = air;
-        } else if (noise < 0.1) {
-          chunkState[x][y][z] = grass;
-        } else if (noise < 0.25) {
-          chunkState[x][y][z] = dirt;
         } else {
-          chunkState[x][y][z] = stone;
+          if (densityAbove <= 0) {
+            chunkState[x][y][z] = grass;
+          } else {
+            chunkState[x][y][z] = dirt;
+          }
         }
-
-      }
+     }
     }
   }
 
