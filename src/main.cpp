@@ -17,12 +17,12 @@
 const unsigned short windowWidth = 1920;
 const unsigned short windowHeight = 1080;
 
-float deltaTime = 0.0f;
-float lastTime = 0.0f;
+double deltaTime = 0.0;
+double lastTime = 0.0;
 
 Camera camera(glm::vec3(0.0f, 47.0f, 10.0f));
-float lastX = windowHeight / 2.0f;
-float lastY = windowWidth / 2.0f;
+double lastX = windowHeight / 2.0;
+double lastY = windowWidth / 2.0;
 bool mouseInitialized = false;
 
 // function prototypes
@@ -113,7 +113,7 @@ int main(void) {
     // poll for user input each frame
     processInput(window);
 
-    float currentTime = glfwGetTime();
+    double currentTime = glfwGetTime();
     deltaTime = currentTime - lastTime;
     lastTime = currentTime;
 
@@ -124,7 +124,7 @@ int main(void) {
     glm::mat4 view = camera.getViewMatrix();
     customShader.setMat4("view", view);
 
-    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), (float)windowWidth / windowHeight, 0.1f, 1000.0f);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), static_cast<double>(windowWidth) / windowHeight, 0.1, 1000.0);
     customShader.setMat4("projection", projection);
 
     // buffer and render the world in the main thread (important!)
@@ -186,9 +186,9 @@ void processInput(GLFWwindow *window) {
   }
 
   if (glfwGetKey(window, GLFW_KEY_Z) == GLFW_PRESS) {
-    camera.fov = 25.0f;
+    camera.fov = 25.0;
   } else {
-    camera.fov = 100.0f;
+    camera.fov = 100.0;
   }
 
   if (glfwGetKey(window, GLFW_KEY_U) == GLFW_PRESS) {
@@ -209,8 +209,8 @@ void mouse_callback(GLFWwindow *, double xpos, double ypos) {
     mouseInitialized = true;
   }
 
-  float xoffset = xpos - lastX;
-  float yoffset = lastY - ypos;
+  double xoffset = xpos - lastX;
+  double yoffset = lastY - ypos;
 
   lastX = xpos;
   lastY = ypos;

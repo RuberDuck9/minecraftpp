@@ -22,7 +22,8 @@ target_include_directories(glad SYSTEM PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include/glad/include
 )
 
-add_library(FastNoiseLite INTERFACE)
+add_library(FastNoiseLite INTERFACE
+)
 target_include_directories(FastNoiseLite SYSTEM INTERFACE 
   ${CMAKE_CURRENT_SOURCE_DIR}/include/FastNoiseLite
 )
@@ -47,6 +48,11 @@ target_compile_options(minecraftpp PRIVATE
   -Wall
   -Wextra
   -Werror
+  -Wpedantic
+  -Wconversion
+  -Wdouble-promotion
+  -Wunreachable-code
+  -Wshadow
   -O3
   -g
 )

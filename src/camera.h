@@ -7,37 +7,37 @@
 
 enum CameraMovement { FORWARD, BACKWARD, LEFT, RIGHT, UP, DOWN };
 
-const float YAW = -90.0f;
-const float PITCH = 0.0f;
-const float SPEED = 10.0f;
-const float SENSITIVITY = 0.1f;
-const float FOV = 100.0f;
+const double YAW = -90.0;
+const double PITCH = 0.0;
+const double SPEED = 10.0;
+const double SENSITIVITY = 0.1;
+const double FOV = 100.0;
 
 class Camera {
 public:
   // store camera position
-  glm::vec3 cameraPos;
-  glm::vec3 cameraChunkPos = glm::vec3(0.0f, 0.0f, 0.0f);
-  glm::vec3 cameraFront;
-  glm::vec3 worldUp;
-  glm::vec3 cameraUp;
-  glm::vec3 cameraRight;
+  glm::dvec3 cameraPos;
+  glm::dvec3 cameraChunkPos = glm::vec3(0.0f, 0.0f, 0.0f);
+  glm::dvec3 cameraFront;
+  glm::dvec3 worldUp;
+  glm::dvec3 cameraUp;
+  glm::dvec3 cameraRight;
 
   // store camera angle
-  float yaw;
-  float pitch;
+  double yaw;
+  double pitch;
 
   // paramters to configure how fast the camera moves, pans, and the fov of the persective matrix
-  float movementSpeed;
-  float mouseSensitivity;
-  float fov;
+  double movementSpeed;
+  double mouseSensitivity;
+  double fov;
 
   // constructor
-  Camera(glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3 worldUp = glm::vec3(0.0f, 1.0f, 0.0f), float yaw = YAW, float pitch = PITCH) : cameraFront(glm::vec3(0.0f, 0.0f, -1.0f)), movementSpeed(SPEED), mouseSensitivity(SENSITIVITY), fov(FOV) {
-    this->cameraPos = cameraPos;
-    this->worldUp = worldUp;
-    this->yaw = yaw;
-    this->pitch = pitch;
+  Camera(glm::vec3 nCameraPos = glm::dvec3(0.0f, 0.0f, 0.0f), glm::dvec3 nWorldUp = glm::dvec3(0.0f, 1.0f, 0.0f), double nYaw = YAW, double nPitch = PITCH) : cameraFront(glm::dvec3(0.0f, 0.0f, -1.0f)), movementSpeed(SPEED), mouseSensitivity(SENSITIVITY), fov(FOV) {
+    this->cameraPos = nCameraPos;
+    this->worldUp = nWorldUp;
+    this->yaw = nYaw;
+    this->pitch = nPitch;
     updateCameraVectors();
   }
 
@@ -45,10 +45,10 @@ public:
   glm::mat4 getViewMatrix();
 
   // update camera position based on keyboard inputs
-  void processKeyboard(CameraMovement direction, float deltaTime);
+  void processKeyboard(CameraMovement direction, double deltaTime);
 
   // update camera angles variables based on mouse input and call function to recalculate camera position matrices
-  void processMouse(float xoffset, float yoffset);
+  void processMouse(double xoffset, double yoffset);
 
 private:
   // recalculate camera position matrices based on angle variables

@@ -6,8 +6,8 @@ glm::mat4 Camera::getViewMatrix() {
 }
 
 // update camera position based on keyboard inputs
-void Camera::processKeyboard(CameraMovement direction, float deltaTime) {
-  float velocity = movementSpeed * deltaTime;
+void Camera::processKeyboard(CameraMovement direction, double deltaTime) {
+  double velocity = movementSpeed * deltaTime;
 
   if (direction == FORWARD)
     cameraPos += cameraFront * velocity;
@@ -32,24 +32,24 @@ void Camera::processKeyboard(CameraMovement direction, float deltaTime) {
 }
 
 // update camera angles variables based on mouse input and call function to recalculate camera position matrices
-void Camera::processMouse(float xoffset, float yoffset) {
+void Camera::processMouse(double xoffset, double yoffset) {
   xoffset *= mouseSensitivity;
   yoffset *= mouseSensitivity;
 
   yaw += xoffset;
   pitch += yoffset;
 
-  if (pitch > 89.0f)
-    pitch = 89.0f;
-  if (pitch < -89.0f)
-    pitch = -89.0f;
+  if (pitch > 89.0)
+    pitch = 89.0;
+  if (pitch < -89.0)
+    pitch = -89.0;
 
   updateCameraVectors();
 }
 
 // recalculate camera position matrices based on angle variables
 void Camera::updateCameraVectors() {
-  glm::vec3 newFront;
+  glm::dvec3 newFront;
   newFront.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
   newFront.y = sin(glm::radians(pitch));
   newFront.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));

@@ -1,4 +1,3 @@
-
 #include "chunk.h"
 #include "shader.h"
 #include <FastNoiseLite.h>
@@ -6,7 +5,7 @@
 // *************** PUBLIC STUFF ******************
 
 // constructor
-Chunk::Chunk(const ChunkPos chunkPos, const Shader &customShader) : chunkPos(chunkPos), customShader(customShader) {
+Chunk::Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader) : chunkPos(nChunkPos), customShader(nCustomShader) {
 
   // definte the model matrix
   model = glm::translate(glm::mat4(1.0f), glm::vec3(chunkPos.x * chunkSize, chunkPos.y * chunkSize, chunkPos.z * chunkSize));
@@ -31,7 +30,7 @@ Chunk::Chunk(const ChunkPos chunkPos, const Shader &customShader) : chunkPos(chu
   // configure perlin noise generator
   noise.SetNoiseType(FastNoiseLite::NoiseType_OpenSimplex2);
   noise.SetSeed(1337);
-  noise.SetFrequency(0.10);
+  noise.SetFrequency(0.01f);
 
   noise.SetFractalType(FastNoiseLite::FractalType_FBm);
   noise.SetFractalOctaves(4);
@@ -41,12 +40,14 @@ Chunk::Chunk(const ChunkPos chunkPos, const Shader &customShader) : chunkPos(chu
 
   noiseData.resize(chunkSize * chunkSize * chunkSize);
 
-  int index = 0;
+  size_t index = 0;
 
   for (uint8_t x = 0; x < chunkSize; x++) {
     for (uint8_t y = 0; y < chunkSize; y++) {
        for (uint8_t z = 0; z < chunkSize; z++) {
-          noiseData[index++] = noise.GetNoise((float)x, (float)y, float(z));
+          noiseData[index++] = noise.GetNoise(static_cast<float>(x) + static_cast<float>(chunkPos.x * 16),
+                                              static_cast<float>(y) + static_cast<float>(chunkPos.y * 16), 
+                                              static_cast<float>(z) + static_cast<float>(chunkPos.z * 16));
       }
     }
   }
@@ -60,28 +61,28 @@ void Chunk::generateChunkState(void) {
   terrainGenerated = false;
   meshReady = false;
 
-  const int BASE_HEIGHT = 64;
-  const int HILL_HEIGHT = 64.0f;
+  // set height level to center the terrain level around
+  const int BASE_HEIGHT = 0;
+
+  // set average for hills
+  const int HILL_HEIGHT = 75;
 
   for (uint8_t x = 0; x < chunkSize; x++) {
     for (uint8_t y = 0; y < chunkSize; y++) {
        for (uint8_t z = 0; z < chunkSize; z++) {
 
-        float heightGradiant = (BASE_HEIGHT - (y + chunkPos.y)) / (HILL_HEIGHT * 2.0);
-        float heightGradiantAbove = (BASE_HEIGHT - (y + 1 + chunkPos.y)) / (HILL_HEIGHT * 2.0);
+        // create a gradiant that will become progressively less as world height increases, eventually forcing density to become negative as you get higher
+        double heightGradiant = static_cast<double>(BASE_HEIGHT - (y + (chunkPos.y * 16))) / HILL_HEIGHT;
         float noiseValue = noiseData[x + y * chunkSize + z * chunkSize * chunkSize];
 
-        float density = noiseValue + heightGradiant;
-        float densityAbove = noiseValue + heightGradiantAbove;
+        // combine the height the height gradiant and noise value into one result
+        float density = noiseValue + static_cast<float>(heightGradiant);
 
-        if (density >= 0) {
+        // assign block values according to density
+        if (density <= 0) {
           chunkState[x][y][z] = air;
         } else {
-          if (densityAbove <= 0) {
-            chunkState[x][y][z] = grass;
-          } else {
-            chunkState[x][y][z] = dirt;
-          }
+          chunkState[x][y][z] = grass;
         }
      }
     }
@@ -186,7 +187,7 @@ void Chunk::renderChunkMesh(void) const {
   // load the model matrix onto the gpu
   customShader.setMat4("model", model);
 
-  glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
+  glDrawElements(GL_TRIANGLES, static_cast<int>(indices.size()), GL_UNSIGNED_INT, 0);
 
   // unbind the vertex array objects (and subsequently the other buffer objects)
   glBindVertexArray(0);
@@ -352,7 +353,7 @@ UV Chunk::getUV(const uint8_t &face, const blockType &block) const {
 
 // generate an individual chunk face and add it's data to the vertex and index vectors
 void Chunk::generateFace(const FacePos &facePos, const uint8_t &face, const blockType &block) {
-  unsigned int index = vertices.size();
+  unsigned int index = static_cast<unsigned int>(vertices.size());
 
   UV uv = getUV(face, block);
 

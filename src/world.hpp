@@ -30,7 +30,7 @@ struct std::hash<ChunkPos> {
 
 class World {
 public:
-  World(const Shader &customShader, const Camera &camera) : customShader(customShader), camera(camera) {}
+  World(const Shader &nCustomShader, const Camera &nCamera) : customShader(nCustomShader), camera(nCamera) {}
 
   // THREAD 1 - queue all chunks within render distance of the player to be loaded if they are not already
   void queueChunkLoading(void) {
@@ -38,9 +38,9 @@ public:
     // loop forever as long as the world needs to be generated
     while (shouldGenerateWorld) {
       // grab the current player/camera position
-      float camX = camera.cameraPos.x;
-      float camY = camera.cameraPos.y;
-      float camZ = camera.cameraPos.z;
+      double camX = camera.cameraPos.x;
+      double camY = camera.cameraPos.y;
+      double camZ = camera.cameraPos.z;
 
       // define a search radius around the current position
       int radius = renderDistance * 16;
@@ -49,21 +49,21 @@ public:
       int chunkX, chunkY, chunkZ;
 
       // loop through a 3d sphere around the current position
-      for (float px = camX - radius; px <= camX + radius; px++) {
-        for (float py = camY - radius; py <= camY + radius; py++) {
-          for (float pz = camZ - radius; pz <= camZ + radius; pz++) {
+      for (double px = camX - radius; px <= camX + radius; px++) {
+        for (double py = camY - radius; py <= camY + radius; py++) {
+          for (double pz = camZ - radius; pz <= camZ + radius; pz++) {
 
             // check if the position being checked is within the search radius
-            float dx = camX - px, dy = camY - py, dz = camZ - pz;
-            float distance = dx * dx + dy * dy + dz * dz;
+            double dx = camX - px, dy = camY - py, dz = camZ - pz;
+            double distance = dx * dx + dy * dy + dz * dz;
             distance = sqrt(distance);
 
             if (distance <= radius) {
 
               // calculate normalized chunk coordinates and use them to generate a target chunk
-              chunkX = px / 16;
-              chunkY = py / 16;
-              chunkZ = pz / 16;
+              chunkX = static_cast<int>(px / 16);
+              chunkY = static_cast<int>(py / 16);
+              chunkZ = static_cast<int>(pz / 16);
               ChunkPos targetChunkPos = {chunkX, chunkY, chunkZ};
 
               // check if the target chunk exists yet
@@ -155,9 +155,9 @@ public:
   void unloadChunk() {
     while (shouldGenerateWorld) {
       // grab the current player/camera position
-      float camX = camera.cameraPos.x;
-      float camY = camera.cameraPos.y;
-      float camZ = camera.cameraPos.z;
+      double camX = camera.cameraPos.x;
+      double camY = camera.cameraPos.y;
+      double camZ = camera.cameraPos.z;
 
       // define a search radius around the current position
       int radius = renderDistance * 16;
@@ -170,8 +170,8 @@ public:
         if (targetChunk->second.chunkIsLoaded()){
 
           // calculate the distance of the chunk away from the player
-          float dx = camX - targetChunk->first.x * 16, dy = camY - targetChunk->first.y * 16, dz = camZ - targetChunk->first.z * 16;
-          float distance = dx * dx + dy * dy + dz * dz;
+          double dx = camX - static_cast<double>(targetChunk->first.x * 16), dy = camY - static_cast<double>(targetChunk->first.y * 16), dz = camZ - static_cast<double>(targetChunk->first.z * 16);
+          double distance = dx * dx + dy * dy + dz * dz;
           distance = std::sqrt(distance);
 
           // shrink the distance a little so there's a small buffer between loading and unloading (so border chunks don't flicker in and out)

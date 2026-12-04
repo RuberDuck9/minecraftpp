@@ -67,7 +67,7 @@ class Chunk {
 public:
 
   // constructor
-  Chunk(const ChunkPos chunkPos, const Shader &customShader);
+  Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader);
 
   // comparison operator implementation (i'm only checking the position here because in theory two chunks should never occupy the same coordinates)
   bool operator==(const Chunk& OTHER_CHUNK) {
