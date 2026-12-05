@@ -37,7 +37,6 @@ Chunk::Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader) : chunkPos(n
   noise.SetFractalLacunarity(2);
   noise.SetFractalGain(0.500);
   noise.SetFractalWeightedStrength(0.000);
-
 }
 
 // assign a block ID to each position within the chunk
@@ -135,6 +134,7 @@ void Chunk::generateChunkMesh(void) {
       }
     }
   }
+
   // mark the chunk as ready to be loaded
   meshReady = true;
 
@@ -333,7 +333,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
   case TOP:
       if (faceY == chunkSize - 1) {
         if (neighbors[TOP] != nullptr) {
-          return neighbors[TOP]->chunkState[faceX][0][faceY] == AIR;
+          return neighbors[TOP]->chunkState[faceX][0][faceZ] == AIR;
         } else {
           return true;
         }
