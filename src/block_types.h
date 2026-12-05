@@ -14,43 +14,50 @@ struct blockType {
   }
 };
 
-const blockType air = { 
+const blockType AIR = { 
   0, 
   0, 160, 
   0, 160, 
   0, 160
 };
 
-const blockType grass = { 
+const blockType GRASS = { 
   1, 
   0, 0, 
   48, 0, 
   32, 0
 };
 
-const blockType stone = { 
+const blockType DIRT = { 
+  2, 
+  32, 0, 
+  32, 0, 
+  32, 0
+};
+
+const blockType STONE = { 
   3, 
   16, 0, 
   16, 0, 
   16, 0
 };
 
-const blockType dirt = { 
-  1, 
-  32, 0, 
-  32, 0, 
-  32, 0
+const blockType WATER = {
+  4,
+  240, 192,
+  240, 192,
+  240, 192
 };
 
-const blockType wood = { 
-  1, 
+const blockType OAK_PLANKS = { 
+  5, 
   64, 0, 
   64, 0, 
   64, 0
 };
 
-const blockType bedrock = { 
-  1, 
+const blockType BEDROCK = { 
+  6, 
   16, 16, 
   16, 16, 
   16, 16

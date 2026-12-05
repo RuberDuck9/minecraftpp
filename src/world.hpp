@@ -43,7 +43,7 @@ public:
       double camZ = camera.cameraPos.z;
 
       // define a search radius around the current position
-      int radius = renderDistance * 16;
+      int radius = renderDistance * chunkSize;
 
       // use integer truncation to store the relative chunk coordinate for the position being searched
       int chunkX, chunkY, chunkZ;
@@ -61,9 +61,9 @@ public:
             if (distance <= radius) {
 
               // calculate normalized chunk coordinates and use them to generate a target chunk
-              chunkX = static_cast<int>(px / 16);
-              chunkY = static_cast<int>(py / 16);
-              chunkZ = static_cast<int>(pz / 16);
+              chunkX = static_cast<int>(px / chunkSize);
+              chunkY = static_cast<int>(py / chunkSize);
+              chunkZ = static_cast<int>(pz / chunkSize);
               ChunkPos targetChunkPos = {chunkX, chunkY, chunkZ};
 
               // check if the target chunk exists yet

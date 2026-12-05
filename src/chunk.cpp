@@ -38,20 +38,6 @@ Chunk::Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader) : chunkPos(n
   noise.SetFractalGain(0.500);
   noise.SetFractalWeightedStrength(0.000);
 
-  noiseData.resize(chunkSize * chunkSize * chunkSize);
-
-  size_t index = 0;
-
-  for (uint8_t x = 0; x < chunkSize; x++) {
-    for (uint8_t y = 0; y < chunkSize; y++) {
-       for (uint8_t z = 0; z < chunkSize; z++) {
-          noiseData[index++] = noise.GetNoise(static_cast<float>(x) + static_cast<float>(chunkPos.x * 16),
-                                              static_cast<float>(y) + static_cast<float>(chunkPos.y * 16), 
-                                              static_cast<float>(z) + static_cast<float>(chunkPos.z * 16));
-      }
-    }
-  }
-
 }
 
 // assign a block ID to each position within the chunk
@@ -67,24 +53,54 @@ void Chunk::generateChunkState(void) {
   // set average for hills
   const int HILL_HEIGHT = 75;
 
+  // set fill level for water
+  const int SEA_LEVEL = 0;
+
   for (uint8_t x = 0; x < chunkSize; x++) {
     for (uint8_t y = 0; y < chunkSize; y++) {
-       for (uint8_t z = 0; z < chunkSize; z++) {
+      for (uint8_t z = 0; z < chunkSize; z++) {
 
         // create a gradiant that will become progressively less as world height increases, eventually forcing density to become negative as you get higher
         double heightGradiant = static_cast<double>(BASE_HEIGHT - (y + (chunkPos.y * 16))) / HILL_HEIGHT;
-        float noiseValue = noiseData[x + y * chunkSize + z * chunkSize * chunkSize];
+        float noiseValue = noise.GetNoise(static_cast<float>(x) + static_cast<float>(chunkPos.x * 16),
+                                          static_cast<float>(y) + static_cast<float>(chunkPos.y * 16), 
+                                          static_cast<float>(z) + static_cast<float>(chunkPos.z * 16));
+
+        double heightGradiantAbove = static_cast<double>(BASE_HEIGHT - (y + 1 + (chunkPos.y * 16))) / HILL_HEIGHT;
+        float noiseValueAbove = noise.GetNoise(static_cast<float>(x)     + static_cast<float>(chunkPos.x * 16),
+                                               static_cast<float>(y + 1) + static_cast<float>(chunkPos.y * 16), 
+                                               static_cast<float>(z)     + static_cast<float>(chunkPos.z * 16));
+
 
         // combine the height the height gradiant and noise value into one result
-        float density = noiseValue + static_cast<float>(heightGradiant);
+        double density = static_cast<double>(noiseValue) + heightGradiant;
+        double densityAbove = static_cast<double>(noiseValueAbove) + heightGradiantAbove;
 
         // assign block values according to density
         if (density <= 0) {
-          chunkState[x][y][z] = air;
+          chunkState[x][y][z] = AIR;
         } else {
-          chunkState[x][y][z] = grass;
+          if (densityAbove >= 0.1) {
+            chunkState[x][y][z] = STONE;
+          } else if (densityAbove >= 0) {
+            chunkState[x][y][z] = DIRT;
+          } else {
+            chunkState[x][y][z] = GRASS;
+          }
         }
-     }
+      }
+    }
+  }
+
+  // height based fill for oceans
+  for (uint8_t x = 0; x < chunkSize; x++) {
+    for (uint8_t y = 0; y < chunkSize; y++) {
+      for (uint8_t z = 0; z < chunkSize; z++) {
+
+        if (y + chunkPos.y * chunkSize <= SEA_LEVEL && chunkState[x][y][z] == AIR) {
+          chunkState[x][y][z] = WATER;
+        }
+      }
     }
   }
 
@@ -108,7 +124,7 @@ void Chunk::generateChunkMesh(void) {
     for (uint8_t y = 0; y < chunkSize; y++) {
        for (uint8_t z = 0; z < chunkSize; z++) {
 
-        if (chunkState[x][y][z].blockID != air.blockID) {
+        if (chunkState[x][y][z].blockID != AIR.blockID) {
           for (unsigned int i = NORTH; i <= BOTTOM; i++) {
             if (faceExposed({x, y, z}, static_cast<Direction>(i))) {
               generateFace({x, y, z}, static_cast<Direction>(i), chunkState[x][y][z]);
@@ -277,62 +293,62 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
     case NORTH:
       if (faceZ == chunkSize - 1) {
         if (neighbors[NORTH] != nullptr) {
-          return neighbors[NORTH]->chunkState[faceX][faceY][0] == air;
+          return neighbors[NORTH]->chunkState[faceX][faceY][0] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX][faceY][faceZ + 1] == air;
+        return chunkState[faceX][faceY][faceZ + 1] == AIR;
       }
     case SOUTH:
       if (faceZ == 0) {
         if (neighbors[SOUTH] != nullptr) {
-          return neighbors[SOUTH]->chunkState[faceX][faceY][chunkSize - 1] == air;
+          return neighbors[SOUTH]->chunkState[faceX][faceY][chunkSize - 1] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX][faceY][faceZ - 1] == air;
+        return chunkState[faceX][faceY][faceZ - 1] == AIR;
       }
   case EAST:
       if (faceX == chunkSize - 1) {
         if (neighbors[EAST] != nullptr) {
-          return neighbors[EAST]->chunkState[0][faceY][faceZ] == air;
+          return neighbors[EAST]->chunkState[0][faceY][faceZ] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX + 1][faceY][faceZ] == air;
+        return chunkState[faceX + 1][faceY][faceZ] == AIR;
       }
   case WEST:
       if (faceX == 0) {
         if (neighbors[WEST] != nullptr) {
-          return neighbors[WEST]->chunkState[chunkSize - 1][faceY][faceZ] == air;
+          return neighbors[WEST]->chunkState[chunkSize - 1][faceY][faceZ] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX - 1][faceY][faceZ] == air;
+        return chunkState[faceX - 1][faceY][faceZ] == AIR;
       }
   case TOP:
       if (faceY == chunkSize - 1) {
         if (neighbors[TOP] != nullptr) {
-          return neighbors[TOP]->chunkState[faceX][0][faceY] == air;
+          return neighbors[TOP]->chunkState[faceX][0][faceY] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX][faceY + 1][faceZ] == air;
+        return chunkState[faceX][faceY + 1][faceZ] == AIR;
       }
   case BOTTOM:
       if (faceY == 0) {
         if (neighbors[BOTTOM] != nullptr) {
-          return neighbors[BOTTOM]->chunkState[faceX][chunkSize - 1][faceZ] == air;
+          return neighbors[BOTTOM]->chunkState[faceX][chunkSize - 1][faceZ] == AIR;
         } else {
           return true;
         }
       } else {
-        return chunkState[faceX][faceY - 1][faceZ] == air;
+        return chunkState[faceX][faceY - 1][faceZ] == AIR;
       }
     // if some invalid enum is passed, render just to be safe
     default:
@@ -390,5 +406,3 @@ void Chunk::generateFace(const FacePos &facePos, const uint8_t &face, const bloc
 
   return;
 }
-
-

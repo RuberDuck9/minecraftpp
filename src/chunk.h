@@ -118,7 +118,6 @@ private:
 
   // object to store noise settings and vector to store generated values
   FastNoiseLite noise;
-  std::vector<float> noiseData;
 
   // vectors used to store the vertices and indices for the chunk mesh
   std::vector<Vertex> vertices;
