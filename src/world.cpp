@@ -41,6 +41,8 @@ void World::queueChunkLoading(void) {
 
           if (distance <= radius) {
 
+            std::lock_guard<std::mutex> loadedGuard(loadedChunksMutex);
+
             // calculate normalized chunk coordinates and use them to generate a target chunk
             chunkX = static_cast<int>(px / CHUNK_SIZE);
             chunkY = static_cast<int>(py / CHUNK_SIZE);
@@ -54,9 +56,7 @@ void World::queueChunkLoading(void) {
             if (targetChunk == loadedChunks.end()){
 
               // generate the target chunk and add it to the Chunks unordered_map
-              loadedChunksMutex.lock();
               loadedChunks.emplace(targetChunkPos, Chunk(targetChunkPos, CUSTOM_SHADER));
-              loadedChunksMutex.unlock();
 
               // find where the new chunk was added to the map, and pass a pointer to that location to the load queue
               std::unordered_map<ChunkPos, Chunk>::iterator freshChunk = loadedChunks.find(targetChunkPos);

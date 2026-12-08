@@ -28,6 +28,13 @@ target_include_directories(FastNoiseLite SYSTEM INTERFACE
   ${CMAKE_CURRENT_SOURCE_DIR}/include/FastNoiseLite
 )
 
+add_library(stb INTERFACE
+)
+target_include_directories(stb SYSTEM INTERFACE 
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/stb
+)
+
+
 add_executable(minecraftpp
   src/main.cpp
   src/shader.cpp
@@ -42,6 +49,7 @@ target_link_libraries(minecraftpp PRIVATE
   glfw
   glad
   FastNoiseLite
+  stb
 )
 
 target_compile_options(minecraftpp PRIVATE
