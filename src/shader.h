@@ -10,19 +10,19 @@
 class Shader {
 public:
   // constuctor to open, compile, and link the vertex and fragment shaders
-  Shader(const char *vertexPath, const char *fragmentPath);
+  Shader(const char *VERTEX_PATH, const char *FRAGMENT_PATH);
 
   // set shader to be used by OpenGL
   void use();
 
   // set a boolean uniform
-  void setBool(const std::string &name, const bool &value) const;
+  void setBool(const std::string &NAME, const bool &VALUE) const;
   // set an integer uniform
-  void setInt(const std::string &name, const int &value) const;
+  void setInt(const std::string &NAME, const int &VALUE) const;
   // set a float uniform
-  void setFloat(const std::string &name, const float &value) const;
+  void setFloat(const std::string &NAME, const float &VALUE) const;
   // set a 4x4 matrix uniform
-  void setMat4(const std::string &name, const glm::mat4 &value) const;
+  void setMat4(const std::string &NAME, const glm::mat4 &VALUE) const;
 
 private:
   // store unique shader ID

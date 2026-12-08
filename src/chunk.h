@@ -1,6 +1,3 @@
-// TODO: Rewrite chunk store logic to only use block ID's instead of the entire blockType struct
-// TODO: implement the big three for the chunk class
-
 #include <cstdint>
 #include <stdint.h>
 #include <vector>
@@ -11,8 +8,10 @@
 #include <FastNoiseLite.h>
 
 // define chunk dimensions
-const inline uint8_t chunkSize = 16;
+const inline uint8_t CHUNK_SIZE = 16;
 
+// NOTE **************
+// for world coordinates:
 // north = +z
 // south = -z
 // east = +x
@@ -29,13 +28,14 @@ enum Direction {
   BOTTOM, BELOW = 5
 };
 
+// define structs to store chunk, face, vertex, and texture data
 struct ChunkPos {
   int64_t x, y, z;
 
-  bool operator==(const ChunkPos& otherPos) const {
-    return (x == otherPos.x 
-         && y == otherPos.y 
-         && z == otherPos.z);
+  bool operator==(const ChunkPos& OTHER_POS) const {
+    return (x == OTHER_POS.x 
+         && y == OTHER_POS.y 
+         && z == OTHER_POS.z);
   }
 };
 
@@ -53,7 +53,7 @@ struct UV {
 };
 
 // array to assist with sorting out each individual vertex for each voxel face
-const inline FacePos faceCorners[6][4] = {
+const inline FacePos FACE_CORNERS[6][4] = {
     {{0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}}, // north
     {{1, 0, 0}, {0, 0, 0}, {0, 1, 0}, {1, 1, 0}}, // south
     {{1, 0, 1}, {1, 0, 0}, {1, 1, 0}, {1, 1, 1}}, // east
@@ -67,13 +67,13 @@ class Chunk {
 public:
 
   // constructor
-  Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader);
+  Chunk(const ChunkPos &N_CHUNK_POS, const Shader &N_CUSTOM_SHADER);
 
   // comparison operator implementation (i'm only checking the position here because in theory two chunks should never occupy the same coordinates)
   bool operator==(const Chunk& OTHER_CHUNK) {
-    return (this->chunkPos.x == OTHER_CHUNK.chunkPos.x) &&
-           (this->chunkPos.y == OTHER_CHUNK.chunkPos.y) &&
-           (this->chunkPos.z == OTHER_CHUNK.chunkPos.z);
+    return (this->CHUNK_POS.x == OTHER_CHUNK.CHUNK_POS.x) &&
+           (this->CHUNK_POS.y == OTHER_CHUNK.CHUNK_POS.y) &&
+           (this->CHUNK_POS.z == OTHER_CHUNK.CHUNK_POS.z);
   }
 
   // assign a block ID to each position within the chunk
@@ -111,10 +111,10 @@ public:
 
 private:
   // store the chunk coordinate (in increments of 16 compared to world coordinates)
-  const ChunkPos chunkPos;
+  const ChunkPos CHUNK_POS;
 
   // array to store the unique block at each position within the chunk
-  blockType chunkState[chunkSize][chunkSize][chunkSize];
+  blockType chunkState[CHUNK_SIZE][CHUNK_SIZE][CHUNK_SIZE];
 
   // object to store noise settings and vector to store generated values
   FastNoiseLite noise;
@@ -124,7 +124,7 @@ private:
   std::vector<unsigned int> indices;
 
   // store a reference the shader in use (for uploading the model matrix to normalize coordinates during rendering)
-  const Shader &customShader;
+  const Shader &CUSTOM_SHADER;
 
   // model matrix to store the chunk's position normalization
   glm::mat4 model;
@@ -151,8 +151,8 @@ private:
   bool faceExposed(const FacePos &FACEPOS, Direction direction) const;
 
   // function to return the texture atlas coordinates for each block face
-  UV getUV(const uint8_t &face, const blockType &block) const;
+  UV getUV(const uint8_t &FACE, const blockType &BLOCK) const;
 
   // generate an individual chunk face and add it's data to the vertex and index vectors
-  void generateFace(const FacePos &facePos, const uint8_t &face, const blockType &block);
+  void generateFace(const FacePos &FACE_POS, const uint8_t &FACE, const blockType &BLOCK);
 };

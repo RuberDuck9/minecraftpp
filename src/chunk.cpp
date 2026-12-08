@@ -2,13 +2,11 @@
 #include "shader.h"
 #include <FastNoiseLite.h>
 
-// *************** PUBLIC STUFF ******************
-
 // constructor
-Chunk::Chunk(const ChunkPos nChunkPos, const Shader &nCustomShader) : chunkPos(nChunkPos), customShader(nCustomShader) {
+Chunk::Chunk(const ChunkPos &N_CHUNK_POS, const Shader &N_CUSTOM_SHADER) : CHUNK_POS(N_CHUNK_POS), CUSTOM_SHADER(N_CUSTOM_SHADER) {
 
   // definte the model matrix
-  model = glm::translate(glm::mat4(1.0f), glm::vec3(chunkPos.x * chunkSize, chunkPos.y * chunkSize, chunkPos.z * chunkSize));
+  model = glm::translate(glm::mat4(1.0f), glm::vec3(CHUNK_POS.x * CHUNK_SIZE, CHUNK_POS.y * CHUNK_SIZE, CHUNK_POS.z * CHUNK_SIZE));
   model = glm::scale(model, glm::vec3(255.0f, 255.0f, 255.0f));
 
   // initialize the state variables
@@ -55,20 +53,20 @@ void Chunk::generateChunkState(void) {
   // set fill level for water
   const int SEA_LEVEL = 0;
 
-  for (uint8_t x = 0; x < chunkSize; x++) {
-    for (uint8_t y = 0; y < chunkSize; y++) {
-      for (uint8_t z = 0; z < chunkSize; z++) {
+  for (uint8_t x = 0; x < CHUNK_SIZE; x++) {
+    for (uint8_t y = 0; y < CHUNK_SIZE; y++) {
+      for (uint8_t z = 0; z < CHUNK_SIZE; z++) {
 
         // create a gradiant that will become progressively less as world height increases, eventually forcing density to become negative as you get higher
-        double heightGradiant = static_cast<double>(BASE_HEIGHT - (y + (chunkPos.y * 16))) / HILL_HEIGHT;
-        float noiseValue = noise.GetNoise(static_cast<float>(x) + static_cast<float>(chunkPos.x * 16),
-                                          static_cast<float>(y) + static_cast<float>(chunkPos.y * 16), 
-                                          static_cast<float>(z) + static_cast<float>(chunkPos.z * 16));
+        double heightGradiant = static_cast<double>(BASE_HEIGHT - (y + (CHUNK_POS.y * 16))) / HILL_HEIGHT;
+        float noiseValue = noise.GetNoise(static_cast<float>(x) + static_cast<float>(CHUNK_POS.x * 16),
+                                          static_cast<float>(y) + static_cast<float>(CHUNK_POS.y * 16), 
+                                          static_cast<float>(z) + static_cast<float>(CHUNK_POS.z * 16));
 
-        double heightGradiantAbove = static_cast<double>(BASE_HEIGHT - (y + 1 + (chunkPos.y * 16))) / HILL_HEIGHT;
-        float noiseValueAbove = noise.GetNoise(static_cast<float>(x)     + static_cast<float>(chunkPos.x * 16),
-                                               static_cast<float>(y + 1) + static_cast<float>(chunkPos.y * 16), 
-                                               static_cast<float>(z)     + static_cast<float>(chunkPos.z * 16));
+        double heightGradiantAbove = static_cast<double>(BASE_HEIGHT - (y + 1 + (CHUNK_POS.y * 16))) / HILL_HEIGHT;
+        float noiseValueAbove = noise.GetNoise(static_cast<float>(x)     + static_cast<float>(CHUNK_POS.x * 16),
+                                               static_cast<float>(y + 1) + static_cast<float>(CHUNK_POS.y * 16), 
+                                               static_cast<float>(z)     + static_cast<float>(CHUNK_POS.z * 16));
 
 
         // combine the height the height gradiant and noise value into one result
@@ -92,11 +90,11 @@ void Chunk::generateChunkState(void) {
   }
 
   // height based fill for oceans
-  for (uint8_t x = 0; x < chunkSize; x++) {
-    for (uint8_t y = 0; y < chunkSize; y++) {
-      for (uint8_t z = 0; z < chunkSize; z++) {
+  for (uint8_t x = 0; x < CHUNK_SIZE; x++) {
+    for (uint8_t y = 0; y < CHUNK_SIZE; y++) {
+      for (uint8_t z = 0; z < CHUNK_SIZE; z++) {
 
-        if (y + chunkPos.y * chunkSize <= SEA_LEVEL && chunkState[x][y][z] == AIR) {
+        if (y + CHUNK_POS.y * CHUNK_SIZE <= SEA_LEVEL && chunkState[x][y][z] == AIR) {
           chunkState[x][y][z] = WATER;
         }
       }
@@ -105,8 +103,6 @@ void Chunk::generateChunkState(void) {
 
   // mark the chunk as generated so it can progress through the pipeline
   terrainGenerated = true;
-
-  return;
 }
 
 // generate the actual chunk mesh
@@ -119,9 +115,9 @@ void Chunk::generateChunkMesh(void) {
   vertices.clear();
   indices.clear();
 
-  for (uint8_t x = 0; x < chunkSize; x++) {
-    for (uint8_t y = 0; y < chunkSize; y++) {
-       for (uint8_t z = 0; z < chunkSize; z++) {
+  for (uint8_t x = 0; x < CHUNK_SIZE; x++) {
+    for (uint8_t y = 0; y < CHUNK_SIZE; y++) {
+       for (uint8_t z = 0; z < CHUNK_SIZE; z++) {
 
         if (chunkState[x][y][z].blockID != AIR.blockID) {
           for (unsigned int i = NORTH; i <= BOTTOM; i++) {
@@ -137,8 +133,6 @@ void Chunk::generateChunkMesh(void) {
 
   // mark the chunk as ready to be loaded
   meshReady = true;
-
-  return;
 }
 
 // send the chunk mesh to the gpu
@@ -146,9 +140,8 @@ void Chunk::bufferChunkData(void) {
 
   // NOTE *********************
   // Ideally, the next 25 lines of code would only run on the first buffer of a chunk and would be cached afterwards,
-  // however, for some reason when I do that it doesn't work (well it sorta does but the results are interesting to
-  // say the least) SO, for now I just have it run every time since it makes stuff work and the performance overhead
-  // is relatively minimal (hopefully)
+  // however, this causes strange undefined behavior, so, for now I just have it run every time since it makes stuff work and the performance overhead
+  // is relatively minimal
 
   // generate the vertex array object
   glGenVertexArrays(1, &VAO);
@@ -190,8 +183,6 @@ void Chunk::bufferChunkData(void) {
 
   // unbind the vertex objects
   glBindVertexArray(0);
-
-  return;
 }
 
 // render the loaded chunk gpu data
@@ -201,16 +192,15 @@ void Chunk::renderChunkMesh(void) const {
   glBindVertexArray(VAO);
 
   // load the model matrix onto the gpu
-  customShader.setMat4("model", model);
+  CUSTOM_SHADER.setMat4("model", model);
 
   glDrawElements(GL_TRIANGLES, static_cast<int>(indices.size()), GL_UNSIGNED_INT, 0);
 
   // unbind the vertex array objects (and subsequently the other buffer objects)
   glBindVertexArray(0);
-
-  return;
 }
 
+// delete chunk data off the gpu and mark it as unloaded
 void Chunk::unloadChunk(void) {
 
   glDeleteBuffers(1, &VBO);
@@ -221,14 +211,11 @@ void Chunk::unloadChunk(void) {
   meshReady = false;
 
   chunkLoaded = false;
-
-  return;
 }
 
 // assign a pointer to a neighboring chunk in the neighbors array
 void Chunk::setNeighbor(Chunk* chunk, Direction direction) {
   neighbors[direction] = chunk;
-  return;
 }
 
 // return a neighboring chunk in a specified direction if it exists
@@ -261,7 +248,7 @@ const Chunk* Chunk::getNeighbor(Direction direction) const {
 
 // function to return the position of the chunk
 ChunkPos Chunk::getChunkPos(void) const {
-  return this->chunkPos;
+  return this->CHUNK_POS;
 }
 
 // return if the chunk's terrain has been generated
@@ -279,8 +266,6 @@ bool Chunk::chunkIsLoaded(void) const {
   return this->chunkLoaded;
 }
 
-// *************** PRIVATE STUFF ******************
-
 // return true if a face neighbors air in a given direction
 bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
 
@@ -291,7 +276,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
   // if it is not on a chunk border, just check this chunk's internal state for if it is air or not
   switch(direction){
     case NORTH:
-      if (faceZ == chunkSize - 1) {
+      if (faceZ == CHUNK_SIZE - 1) {
         if (neighbors[NORTH] != nullptr) {
           return neighbors[NORTH]->chunkState[faceX][faceY][0] == AIR;
         } else {
@@ -303,7 +288,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
     case SOUTH:
       if (faceZ == 0) {
         if (neighbors[SOUTH] != nullptr) {
-          return neighbors[SOUTH]->chunkState[faceX][faceY][chunkSize - 1] == AIR;
+          return neighbors[SOUTH]->chunkState[faceX][faceY][CHUNK_SIZE - 1] == AIR;
         } else {
           return true;
         }
@@ -311,7 +296,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
         return chunkState[faceX][faceY][faceZ - 1] == AIR;
       }
   case EAST:
-      if (faceX == chunkSize - 1) {
+      if (faceX == CHUNK_SIZE - 1) {
         if (neighbors[EAST] != nullptr) {
           return neighbors[EAST]->chunkState[0][faceY][faceZ] == AIR;
         } else {
@@ -323,7 +308,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
   case WEST:
       if (faceX == 0) {
         if (neighbors[WEST] != nullptr) {
-          return neighbors[WEST]->chunkState[chunkSize - 1][faceY][faceZ] == AIR;
+          return neighbors[WEST]->chunkState[CHUNK_SIZE - 1][faceY][faceZ] == AIR;
         } else {
           return true;
         }
@@ -331,7 +316,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
         return chunkState[faceX - 1][faceY][faceZ] == AIR;
       }
   case TOP:
-      if (faceY == chunkSize - 1) {
+      if (faceY == CHUNK_SIZE - 1) {
         if (neighbors[TOP] != nullptr) {
           return neighbors[TOP]->chunkState[faceX][0][faceZ] == AIR;
         } else {
@@ -343,7 +328,7 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
   case BOTTOM:
       if (faceY == 0) {
         if (neighbors[BOTTOM] != nullptr) {
-          return neighbors[BOTTOM]->chunkState[faceX][chunkSize - 1][faceZ] == AIR;
+          return neighbors[BOTTOM]->chunkState[faceX][CHUNK_SIZE - 1][faceZ] == AIR;
         } else {
           return true;
         }
@@ -357,42 +342,42 @@ bool Chunk::faceExposed(const FacePos &FACEPOS, Direction direction) const {
 }
 
 // function to return the texture atlas coordinates for each block face
-UV Chunk::getUV(const uint8_t &face, const blockType &block) const {
-  if (face < 4) {
-    return {block.su, block.sv};   
-  } else if (face < 5) {
-    return {block.tu, block.tv};   
+UV Chunk::getUV(const uint8_t &FACE, const blockType &BLOCK) const {
+  if (FACE < 4) {
+    return {BLOCK.su, BLOCK.sv};   
+  } else if (FACE < 5) {
+    return {BLOCK.tu, BLOCK.tv};   
   } else {
-    return {block.bu, block.bv};   
+    return {BLOCK.bu, BLOCK.bv};   
   }
 } 
 
 // generate an individual chunk face and add it's data to the vertex and index vectors
-void Chunk::generateFace(const FacePos &facePos, const uint8_t &face, const blockType &block) {
+void Chunk::generateFace(const FacePos &FACE_POS, const uint8_t &FACE, const blockType &BLOCK) {
   unsigned int index = static_cast<unsigned int>(vertices.size());
 
-  UV uv = getUV(face, block);
+  UV uv = getUV(FACE, BLOCK);
 
   // textures coordinates are assigned upside down here depending on how you look at it
   // this is done intentionally because the texture atlas itself is loaded upside down to ensure that 0 0 refers to the top left
-  vertices.push_back({static_cast<uint8_t>(faceCorners[face][0].x + facePos.x), 
-                      static_cast<uint8_t>(faceCorners[face][0].y + facePos.y), 
-                      static_cast<uint8_t>(faceCorners[face][0].z + facePos.z), 
+  vertices.push_back({static_cast<uint8_t>(FACE_CORNERS[FACE][0].x + FACE_POS.x), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][0].y + FACE_POS.y), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][0].z + FACE_POS.z), 
                       static_cast<uint8_t>(uv.u + 15), 
                       static_cast<uint8_t>(uv.v + 15)}); 
-  vertices.push_back({static_cast<uint8_t>(faceCorners[face][1].x + facePos.x), 
-                      static_cast<uint8_t>(faceCorners[face][1].y + facePos.y), 
-                      static_cast<uint8_t>(faceCorners[face][1].z + facePos.z), 
+  vertices.push_back({static_cast<uint8_t>(FACE_CORNERS[FACE][1].x + FACE_POS.x), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][1].y + FACE_POS.y), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][1].z + FACE_POS.z), 
                       static_cast<uint8_t>(uv.u +  0), 
                       static_cast<uint8_t>(uv.v +  15)}); 
-  vertices.push_back({static_cast<uint8_t>(faceCorners[face][2].x + facePos.x), 
-                      static_cast<uint8_t>(faceCorners[face][2].y + facePos.y), 
-                      static_cast<uint8_t>(faceCorners[face][2].z + facePos.z), 
+  vertices.push_back({static_cast<uint8_t>(FACE_CORNERS[FACE][2].x + FACE_POS.x), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][2].y + FACE_POS.y), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][2].z + FACE_POS.z), 
                       static_cast<uint8_t>(uv.u +  0), 
                       static_cast<uint8_t>(uv.v +  0)}); 
-  vertices.push_back({static_cast<uint8_t>(faceCorners[face][3].x + facePos.x), 
-                      static_cast<uint8_t>(faceCorners[face][3].y + facePos.y), 
-                      static_cast<uint8_t>(faceCorners[face][3].z + facePos.z), 
+  vertices.push_back({static_cast<uint8_t>(FACE_CORNERS[FACE][3].x + FACE_POS.x), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][3].y + FACE_POS.y), 
+                      static_cast<uint8_t>(FACE_CORNERS[FACE][3].z + FACE_POS.z), 
                       static_cast<uint8_t>(uv.u + 15), 
                       static_cast<uint8_t>(uv.v +  0)}); 
 
@@ -403,6 +388,4 @@ void Chunk::generateFace(const FacePos &facePos, const uint8_t &face, const bloc
   indices.push_back(index + 2);
   indices.push_back(index + 3);
   indices.push_back(index + 0);
-
-  return;
 }

@@ -1,6 +1,3 @@
-// TODO: update all const variables to be upper camel case
-
-#include <glm/ext/matrix_clip_space.hpp>
 #include <iostream>
 #include <thread>
 
@@ -8,21 +5,22 @@
 #include <GLFW/glfw3.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb/stb_image.h>
+#include <glm/ext/matrix_clip_space.hpp>
 
 #include "camera.h"
 #include "shader.h"
-#include "world.hpp"
+#include "world.h"
 
 // global variables
-const unsigned short windowWidth = 1920;
-const unsigned short windowHeight = 1080;
+const unsigned short WINDOW_WIDTH = 1920;
+const unsigned short WINDOW_HEIGHT = 1080;
 
 double deltaTime = 0.0;
 double lastTime = 0.0;
 
 Camera camera(glm::vec3(0.0f, 47.0f, 10.0f));
-double lastX = windowHeight / 2.0;
-double lastY = windowWidth / 2.0;
+double lastX = WINDOW_HEIGHT / 2.0;
+double lastY = WINDOW_WIDTH / 2.0;
 bool mouseInitialized = false;
 
 // function prototypes
@@ -40,7 +38,7 @@ int main(void) {
 
   // create the glfw window and check for failure
   GLFWwindow *window =
-      glfwCreateWindow(windowWidth, windowHeight, "minecraftpp", NULL, NULL);
+      glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "minecraftpp", NULL, NULL);
   if (window == NULL) {
     std::cerr << "ERROR:GLFW:UNABLE_TO_CREATE_WINDOW" << std::endl;
     glfwTerminate();
@@ -57,7 +55,7 @@ int main(void) {
   }
 
   // set the viewport to be the entire screen size
-  glViewport(0, 0, windowWidth, windowHeight);
+  glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
 
   // tell glfw to call the correct function upon window resizing
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
@@ -103,7 +101,7 @@ int main(void) {
   // make the world object itself
   World world(customShader, camera);
 
-  // spawn three threads to sift through render distance, generate chunk terrain, and generate chunk meshes in the background
+  // spawn threads to sift through render distance, generate chunk terrain, generate chunk meshes, and unload chunks in the background
   std::thread loadThread(&World::queueChunkLoading, &world);
   std::thread terrainGenerationThread(&World::processTerrainGenerationQueue, &world);
   std::thread meshGenerationThread(&World::processMeshGenerationQueue, &world);
@@ -124,7 +122,7 @@ int main(void) {
     glm::mat4 view = camera.getViewMatrix();
     customShader.setMat4("view", view);
 
-    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), static_cast<double>(windowWidth) / windowHeight, 0.1, 1000.0);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), static_cast<double>(WINDOW_WIDTH) / WINDOW_HEIGHT, 0.1, 1000.0);
     customShader.setMat4("projection", projection);
 
     // buffer and render the world in the main thread (important!)

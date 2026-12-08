@@ -1,3 +1,5 @@
+// definitions for each block type, including their IDs and their texture map coordinates
+
 #ifndef BLOCK_TYPES_H
 #define BLOCK_TYPES_H
 

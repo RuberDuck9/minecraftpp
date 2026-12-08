@@ -6,7 +6,7 @@
 #include "shader.h"
 
 // open, compile, and link the vertex and fragment shaders
-Shader::Shader(const char *vertexPath, const char *fragmentPath) {
+Shader::Shader(const char *VERTEX_PATH, const char *FRAGMENT_PATH) {
   // istream to pull shader data off of file
   std::ifstream vShaderFile;
   std::ifstream fShaderFile;
@@ -20,8 +20,8 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 
   // open and extract data from shader files
   try {
-    vShaderFile.open(vertexPath);
-    fShaderFile.open(fragmentPath);
+    vShaderFile.open(VERTEX_PATH);
+    fShaderFile.open(FRAGMENT_PATH);
     std::stringstream vShaderStream, fShaderStream;
 
     vShaderStream << vShaderFile.rdbuf();
@@ -32,13 +32,13 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 
     vertexCode = vShaderStream.str();
     fragmentCode = fShaderStream.str();
-  } catch (const std::ifstream::failure &e) {
+  } catch (const std::ifstream::failure &E) {
     std::cout << "ERROR::SHADER::FILE_NOT_SUCCESSFULLY_READ" << std::endl;
   }
 
   // convert c++ string object to c style char array for opengl's use
-  const char *vShaderCode = vertexCode.c_str();
-  const char *fShaderCode = fragmentCode.c_str();
+  const char *V_SHADER_CODE = vertexCode.c_str();
+  const char *F_SHADER_CODE = fragmentCode.c_str();
 
   // store ID for vertex and fragment shaders
   unsigned int vertex, fragment;
@@ -48,7 +48,7 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 
   // compile the vertex shader and check for failure
   vertex = glCreateShader(GL_VERTEX_SHADER);
-  glShaderSource(vertex, 1, &vShaderCode, NULL);
+  glShaderSource(vertex, 1, &V_SHADER_CODE, NULL);
   glCompileShader(vertex);
 
   glGetShaderiv(vertex, GL_COMPILE_STATUS, &success);
@@ -60,7 +60,7 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 
   // comile the fragment shader and check for failure
   fragment = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(fragment, 1, &fShaderCode, NULL);
+  glShaderSource(fragment, 1, &F_SHADER_CODE, NULL);
   glCompileShader(fragment);
 
   glGetShaderiv(fragment, GL_COMPILE_STATUS, &success);
@@ -94,21 +94,21 @@ Shader::Shader(const char *vertexPath, const char *fragmentPath) {
 void Shader::use() { glUseProgram(ID); }
 
 // set a boolean uniform
-void Shader::setBool(const std::string &name, const bool &value) const {
-  glUniform1i(glGetUniformLocation(ID, name.c_str()), (int)value);
+void Shader::setBool(const std::string &NAME, const bool &VALUE) const {
+  glUniform1i(glGetUniformLocation(ID, NAME.c_str()), (int)VALUE);
 }
 
 // set an integer uniform
-void Shader::setInt(const std::string &name, const int &value) const {
-  glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
+void Shader::setInt(const std::string &NAME, const int &VALUE) const {
+  glUniform1i(glGetUniformLocation(ID, NAME.c_str()), VALUE);
 }
 
 // set a float uniform
-void Shader::setFloat(const std::string &name, const float &value) const {
-  glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
+void Shader::setFloat(const std::string &NAME, const float &VALUE) const {
+  glUniform1f(glGetUniformLocation(ID, NAME.c_str()), VALUE);
 }
 
 // set a 4x4 matrix uniform
-void Shader::setMat4(const std::string &name, const glm::mat4 &value) const {
-  glUniformMatrix4fv(glGetUniformLocation(ID, name.c_str()), 1, GL_FALSE, &value[0][0]);
+void Shader::setMat4(const std::string &NAME, const glm::mat4 &VALUE) const {
+  glUniformMatrix4fv(glGetUniformLocation(ID, NAME.c_str()), 1, GL_FALSE, &VALUE[0][0]);
 }
