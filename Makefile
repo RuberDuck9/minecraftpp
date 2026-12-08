@@ -1,3 +1,5 @@
+UNAME_S := $(shell uname -s)
+
 BUILD_DIR ?= build
 TARGET    := $(BUILD_DIR)/minecraftpp
 
@@ -22,20 +24,31 @@ CXXFLAGS += -std=c++17 -MMD -MP $(THIRD_INC) -Isrc \
 	-Wall -Wextra -Werror -Wpedantic -Wconversion -Wdouble-promotion \
 	-Wunreachable-code -Wshadow
 
-# glad
+# glad 
 GLAD_OBJ := $(BUILD_DIR)/glad/glad.o
 
 # glfw
-GLFW_SRC := context.c init.c input.c monitor.c platform.c vulkan.c window.c \
+GLFW_COMMON := context.c init.c input.c monitor.c platform.c vulkan.c window.c \
 	egl_context.c osmesa_context.c \
 	null_init.c null_monitor.c null_window.c null_joystick.c \
-	x11_init.c x11_monitor.c x11_window.c xkb_unicode.c glx_context.c \
-	posix_module.c posix_time.c posix_thread.c posix_poll.c linux_joystick.c
-GLFW_OBJ := $(GLFW_SRC:%.c=$(BUILD_DIR)/glfw/%.o)
+	posix_module.c posix_thread.c
 
-CFLAGS_3P := -O2 -w -MMD -MP $(THIRD_INC) -D_GLFW_X11 -D_DEFAULT_SOURCE
-
+ifeq ($(UNAME_S),Darwin)
+GLFW_SRC := $(GLFW_COMMON) cocoa_time.c cocoa_init.m cocoa_joystick.m \
+	cocoa_monitor.m cocoa_window.m nsgl_context.m
+GLFW_DEFS := -D_GLFW_COCOA
+LDLIBS := -framework Cocoa -framework IOKit -framework CoreFoundation \
+	-framework CoreVideo -framework OpenGL -lpthread -lm
+else
+GLFW_SRC := $(GLFW_COMMON) posix_time.c posix_poll.c linux_joystick.c \
+	x11_init.c x11_monitor.c x11_window.c xkb_unicode.c glx_context.c
+GLFW_DEFS := -D_GLFW_X11 -D_DEFAULT_SOURCE
 LDLIBS := -lpthread -ldl -lm
+endif
+
+GLFW_OBJ := $(addprefix $(BUILD_DIR)/glfw/,$(addsuffix .o,$(basename $(GLFW_SRC))))
+
+CFLAGS_3P := -O2 -w -MMD -MP $(THIRD_INC) $(GLFW_DEFS)
 
 # build rules
 .PHONY: all run clean rebuild
@@ -56,7 +69,11 @@ $(BUILD_DIR)/glfw/%.o: $(GLFW_DIR)/src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS_3P) -c $< -o $@
 
-# run from root so shaders and assets loads correctly
+$(BUILD_DIR)/glfw/%.o: $(GLFW_DIR)/src/%.m
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS_3P) -x objective-c -c $< -o $@
+
+# run from root
 run: $(TARGET)
 	./$(TARGET)
 
