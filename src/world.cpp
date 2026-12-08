@@ -204,21 +204,36 @@ void World::processBufferQueue(void) {
 // THREAD 0 (main) - unload all chunks outside of render distance
 void World::processUnloadQueue(void) {
   while (!unloadQueue.empty()) {
-      unloadQueue.front()->unloadChunk();
+      Chunk* chunk = unloadQueue.front();
+      chunk->unloadChunk();
 
-      std::unordered_map<ChunkPos, Chunk>::iterator targetChunk = loadedChunks.find(unloadQueue.front()->getChunkPos());
-      loadedChunksMutex.lock();
-      loadedChunks.erase(targetChunk);
-      loadedChunksMutex.unlock();
+      {
+        std::lock_guard<std::mutex> loadedChunksLock(loadedChunksMutex);
 
-      unloadQueueMutex.lock();
+        for (unsigned int i = NORTH; i <= BOTTOM; i++) {
+          Chunk* n = searchNeighbor(*chunk, static_cast<Direction>(i));
+          if (n != nullptr) {
+            n->setNeighbor(nullptr, static_cast<Direction>(i));
+          }
+        } 
+
+        std::unordered_map<ChunkPos, Chunk>::iterator targetChunk = loadedChunks.find(chunk->getChunkPos());
+
+        if (targetChunk != loadedChunks.end()) {
+          loadedChunks.erase(targetChunk);
+        }
+
+      }
+
+      std::lock_guard<std::mutex> unloadQueueLock(unloadQueueMutex);
       unloadQueue.pop_front();
-      unloadQueueMutex.unlock();
   }
 }
 
 // THREAD 0 (main) - loop through the unordered map and render it all
 void World::renderWorld(void) {
+  std::lock_guard<std::mutex> loadedChunksLock(loadedChunksMutex); 
+
   for (std::unordered_map<ChunkPos, Chunk>::const_iterator it = loadedChunks.begin(); it != loadedChunks.end(); it++) { 
     if (it->second.chunkIsLoaded()) {
     // if the chunk mesh isn't ready, wait for a moment until the other thread finishes generating it

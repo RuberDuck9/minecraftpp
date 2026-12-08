@@ -26,13 +26,20 @@
               cmake
               ninja
               pkg-config
+              wayland-scanner
             ];
 
-            buildInputs = with pkgs; [
+           buildInputs = with pkgs; [
+              wayland
+              wayland-protocols
+              libxkbcommon
+              libX11
+              libXinerama
+              libXcursor
+              libXi
+              libXext
+              libXrandr
               libGL
-              glfw
-              glm
-              stb
             ];
         };
       });
@@ -48,6 +55,16 @@
           nativeBuildInputs = with pkgs; [
               gdb
           ];
+
+          buildInputs = with pkgs; [
+              libGL
+          ];
+
+          LD_LIBRARY_PATH = "/run/opengl-driver/lib:" + pkgs.lib.makeLibraryPath (with pkgs; [
+            libGL 
+            wayland
+            libxkbcommon libX11 libXcursor libXi libXrandr libXinerama libXext
+          ]);
         };
       });
     };

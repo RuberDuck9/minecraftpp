@@ -11,9 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(OpenGL REQUIRED)
-find_package(glm REQUIRED)
-find_package(glfw3 3.3 REQUIRED)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/include/glfw)
 
 add_library(glad STATIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include/glad/src/glad.c
@@ -34,6 +32,11 @@ target_include_directories(stb SYSTEM INTERFACE
   ${CMAKE_CURRENT_SOURCE_DIR}/include/stb
 )
 
+add_library(glm INTERFACE
+)
+target_include_directories(glm SYSTEM INTERFACE 
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/glm
+)
 
 add_executable(minecraftpp
   src/main.cpp
@@ -44,8 +47,7 @@ add_executable(minecraftpp
 )
 
 target_link_libraries(minecraftpp PRIVATE
-  OpenGL::GL
-  glm::glm
+  glm
   glfw
   glad
   FastNoiseLite

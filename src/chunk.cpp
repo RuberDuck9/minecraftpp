@@ -205,7 +205,7 @@ void Chunk::unloadChunk(void) {
 
   glDeleteBuffers(1, &VBO);
   glDeleteBuffers(1, &EBO);
-  glDeleteBuffers(1, &VAO);
+  glDeleteVertexArrays(1, &VAO);
 
   chunkInitialized = false;
   meshReady = false;

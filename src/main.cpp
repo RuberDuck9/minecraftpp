@@ -5,7 +5,7 @@
 #include <GLFW/glfw3.h>
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
-#include <glm/ext/matrix_clip_space.hpp>
+#include <ext/matrix_clip_space.hpp>
 
 #include "camera.h"
 #include "shader.h"
@@ -19,8 +19,8 @@ double deltaTime = 0.0;
 double lastTime = 0.0;
 
 Camera camera(glm::vec3(0.0f, 47.0f, 10.0f));
-double lastX = WINDOW_HEIGHT / 2.0;
-double lastY = WINDOW_WIDTH / 2.0;
+double lastY = WINDOW_HEIGHT / 2.0;
+double lastX = WINDOW_WIDTH / 2.0;
 bool mouseInitialized = false;
 
 // function prototypes
