@@ -143,6 +143,9 @@ void Chunk::bufferChunkData(void) {
   // however, this causes strange undefined behavior, so, for now I just have it run every time since it makes stuff work and the performance overhead
   // is relatively minimal
 
+  // update the number of indices
+  bufferedIndexCount = indices.size();
+
   // generate the vertex array object
   glGenVertexArrays(1, &VAO);
 
@@ -194,7 +197,7 @@ void Chunk::renderChunkMesh(void) const {
   // load the model matrix onto the gpu
   CUSTOM_SHADER.setMat4("model", model);
 
-  glDrawElements(GL_TRIANGLES, static_cast<int>(indices.size()), GL_UNSIGNED_INT, 0);
+  glDrawElements(GL_TRIANGLES, static_cast<int>(bufferedIndexCount), GL_UNSIGNED_INT, 0);
 
   // unbind the vertex array objects (and subsequently the other buffer objects)
   glBindVertexArray(0);

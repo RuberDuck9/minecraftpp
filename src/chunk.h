@@ -123,6 +123,9 @@ private:
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
 
+  // variable to pass to gl draw elements call so that even if indices get erased the correct count is still kept
+  size_t bufferedIndexCount;
+
   // store a reference the shader in use (for uploading the model matrix to normalize coordinates during rendering)
   const Shader &CUSTOM_SHADER;
 

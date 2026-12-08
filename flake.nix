@@ -19,7 +19,7 @@
         {
           default = pkgs.stdenv.mkDerivation {
             pname = "minecraftpp";
-            version = "0.0.1";
+            version = "0.1";
             src = ./.;
 
             nativeBuildInputs = with pkgs; [

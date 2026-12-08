@@ -91,16 +91,20 @@ void World::queueChunkLoading(void) {
 // THREAD 2 - take an element from the terrain generation queue, generate it, and then send it to the mesh generation queue
 void World::processTerrainGenerationQueue(void) {
   while(shouldGenerateWorld) {
-    if (!terrainGenerationQueue.empty()) {
-      terrainGenerationQueue.front()->generateChunkState();
+    Chunk* chunk = nullptr;
+    {
+      std::lock_guard<std::mutex> terrainGenerationLock(terrainGenerationQueueMutex);
+      if (!terrainGenerationQueue.empty()) {
+        chunk = terrainGenerationQueue.front();
+        terrainGenerationQueue.pop_front();
+      }
+    }
+    if (chunk != nullptr) {
+      chunk->generateChunkState();
 
       meshGenerationQueueMutex.lock();
-      meshGenerationQueue.push_back(terrainGenerationQueue.front());
+      meshGenerationQueue.push_back(chunk);
       meshGenerationQueueMutex.unlock();
-
-      terrainGenerationQueueMutex.lock();
-      terrainGenerationQueue.pop_front();
-      terrainGenerationQueueMutex.unlock();
     }
   }
 }
@@ -108,20 +112,23 @@ void World::processTerrainGenerationQueue(void) {
 // THREAD 3 - take an element from the mesh generation queue, generate it, and then send it to the gpu buffer queue
 void World::processMeshGenerationQueue(void) {
   while(shouldGenerateWorld) {
-    if (!meshGenerationQueue.empty()) {
-      // make sure that the chunk's terrain has been generated before attempting to generate a mesh
-      // this step should be superfluous but for the sake of consistency with other pipeline steps i included it (plus the overhead is minimal)
-      if (meshGenerationQueue.front()->terrainIsGenerated()) {
-        meshGenerationQueue.front()->generateChunkMesh();
-
-        bufferQueueMutex.lock();
-        bufferQueue.push_back(meshGenerationQueue.front());
-        bufferQueueMutex.unlock();
-
-        meshGenerationQueueMutex.lock();
+    Chunk* chunk = nullptr;
+    {
+      std::lock_guard<std::mutex> meshGenerationLock(meshGenerationQueueMutex);
+      if (!meshGenerationQueue.empty()) {
+        chunk = meshGenerationQueue.front();
         meshGenerationQueue.pop_front();
-        meshGenerationQueueMutex.unlock();
       }
+    }
+    if (chunk != nullptr) {
+      {
+        std::lock_guard<std::mutex> loadedChunksLock(loadedChunksMutex);
+        chunk->generateChunkMesh();
+      }
+
+      bufferQueueMutex.lock();
+      bufferQueue.push_back(chunk);
+      bufferQueueMutex.unlock();
     }
   }
 }
@@ -179,17 +186,19 @@ void World::processBufferQueue(void) {
   // buffer chunks until 5 milliseconds passes (i don't check if the queue is empty because sometimes it is empty for a only a split
   // second and that causes a whole buffering job to be effectively canceled
   while (true) {
-
-    if (!bufferQueue.empty()) {
-      // ensure that a mesh has been generated for the chunk before sending it to the gpu
-      if (bufferQueue.front()->meshIsReady()) {
-        bufferQueue.front()->bufferChunkData();
-
-        bufferQueueMutex.lock();
+    Chunk* chunk = nullptr;
+    {
+      std::lock_guard<std::mutex> bufferQueueLock(bufferQueueMutex);
+      if (!bufferQueue.empty()) {
+        chunk = bufferQueue.front();
         bufferQueue.pop_front();
-        bufferQueueMutex.unlock();
       }
-
+    }
+    if (chunk != nullptr) {
+      // ensure that a mesh has been generated for the chunk before sending it to the gpu
+      if (chunk->meshIsReady()) {
+        chunk->bufferChunkData();
+      }
     }
 
     // check how much time has passed and break if it has been over 5 milliseconds
@@ -213,7 +222,7 @@ void World::processUnloadQueue(void) {
         for (unsigned int i = NORTH; i <= BOTTOM; i++) {
           Chunk* n = searchNeighbor(*chunk, static_cast<Direction>(i));
           if (n != nullptr) {
-            n->setNeighbor(nullptr, static_cast<Direction>(i));
+            n->setNeighbor(nullptr, static_cast<Direction>(i ^ 1u));
           }
         } 
 
