@@ -11,16 +11,15 @@
 #include "shader.h"
 #include "world.h"
 
-// global variables
-const unsigned short WINDOW_WIDTH = 1920;
-const unsigned short WINDOW_HEIGHT = 1080;
+int window_width = 1920;
+int window_height = 1080;
 
 double deltaTime = 0.0;
 double lastTime = 0.0;
 
 Camera camera(glm::vec3(0.0f, 47.0f, 10.0f));
-double lastY = WINDOW_HEIGHT / 2.0;
-double lastX = WINDOW_WIDTH / 2.0;
+double lastY = window_height / 2.0;
+double lastX = window_width / 2.0;
 bool mouseInitialized = false;
 
 // function prototypes
@@ -38,12 +37,14 @@ int main(void) {
 
   // create the glfw window and check for failure
   GLFWwindow *window =
-      glfwCreateWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "minecraftpp", NULL, NULL);
+      glfwCreateWindow(1920, 1080, "minecraftpp", NULL, NULL);
   if (window == NULL) {
     std::cerr << "ERROR:GLFW:UNABLE_TO_CREATE_WINDOW" << std::endl;
     glfwTerminate();
     return -1;
   }
+
+  glfwGetFramebufferSize(window, &window_width, &window_height);
 
   // set the newly created window to be used
   glfwMakeContextCurrent(window);
@@ -55,7 +56,7 @@ int main(void) {
   }
 
   // set the viewport to be the entire screen size
-  glViewport(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+  glViewport(0, 0, window_width, window_height);
 
   // tell glfw to call the correct function upon window resizing
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
@@ -122,7 +123,7 @@ int main(void) {
     glm::mat4 view = camera.getViewMatrix();
     customShader.setMat4("view", view);
 
-    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), static_cast<double>(WINDOW_WIDTH) / WINDOW_HEIGHT, 0.1, 1000.0);
+    glm::mat4 projection = glm::perspective(glm::radians(camera.fov), static_cast<double>(window_width) / window_height, 0.1, 1000.0);
     customShader.setMat4("projection", projection);
 
     // buffer and render the world in the main thread (important!)
